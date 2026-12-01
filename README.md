@@ -6,7 +6,7 @@
 
 Watch Georgia DOT traffic cameras from [511ga.org](https://511ga.org) right in Home Assistant. Each camera you add becomes a regular `camera.` entity with:
 
-- **Live video (HLS).** 511GA stream links carry a token that expires after about 2 minutes. The integration fetches a fresh link every 90 seconds and keeps it ready, so the stream can always (re)start without interrupting playback.
+- **Live video (HLS).** 511GA stream links carry a token that expires after about 2 minutes. The integration relays the video through Home Assistant: players get a permanent local address, and the relay renews the 511GA token every 60 seconds in the background, the same way the 511ga.org player does.
 - **Still snapshots.** These come from the same image the 511GA map shows, so they also work for image-only cameras.
 - **As many cameras as you like.** Each one is its own device, which you can rename or remove on its own.
 

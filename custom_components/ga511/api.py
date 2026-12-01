@@ -17,6 +17,12 @@ _LOGGER = logging.getLogger(__name__)
 _USER_AGENT = "Mozilla/5.0 (compatible; HomeAssistant-ga511)"
 _BASE_HEADERS = {"User-Agent": _USER_AGENT, "Referer": f"{BASE_URL}/map"}
 _XHR_HEADERS = {**_BASE_HEADERS, "Accept": "*/*", "X-Requested-With": "XMLHttpRequest"}
+_STREAM_HEADERS = {
+    "User-Agent": _USER_AGENT,
+    "Accept": "*/*",
+    "Origin": BASE_URL,
+    "Referer": f"{BASE_URL}/",
+}
 
 _TOKEN_PATTERNS = (
     re.compile(r'name="__RequestVerificationToken"[^>]*?value="([^"]+)"'),
@@ -99,6 +105,14 @@ class Ga511Client:
                 # An empty answer usually means the request didn't look like the map page's.
                 await self._async_refresh_verification_token()
         return None
+
+    async def async_fetch(self, url: str) -> tuple[bytes, str]:
+        """GET an upstream HLS resource (playlist or segment) the way the map's player does."""
+        async with self._session.get(
+            url, headers=_STREAM_HEADERS, timeout=self._timeout
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.read(), resp.headers.get("Content-Type", "")
 
     async def async_get_snapshot(self, image_id: str) -> bytes:
         """Return the current still image (JPEG) for the camera."""

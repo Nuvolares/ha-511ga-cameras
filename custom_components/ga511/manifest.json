@@ -3,9 +3,10 @@
   "name": "511GA Traffic Cameras",
   "codeowners": [],
   "config_flow": true,
+  "dependencies": ["http"],
   "documentation": "https://github.com/Nuvolares/ha-511ga-cameras",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Nuvolares/ha-511ga-cameras/issues",
   "requirements": [],
-  "version": "0.2.2"
+  "version": "0.3.0"
 }

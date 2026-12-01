@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0
+- Live video now goes through a local relay inside Home Assistant. go2rtc and the stream component get a permanent local URL, and the relay renews the 511GA token every 60 seconds behind it. This fixes freezes when a token expired mid-stream and the "Camera has no stream source" error.
+
 ## 0.2.2
 - Smoother live video: the 90-second token refresh no longer restarts the running stream. The new link is kept ready for the next stream start.
 
