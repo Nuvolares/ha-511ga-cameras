@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a 511GA camera",
+        "description": "On 511ga.org, open the camera on the map, right-click its picture and copy the image address (it ends in /map/Cctv/<number>). Paste that address or just the number.",
+        "data": {
+          "camera": "Camera image URL or ID",
+          "name": "Name"
+        },
+        "data_description": {
+          "camera": "For example https://511ga.org/map/Cctv/22980 or 22980.",
+          "name": "Optional, e.g. \"I-85 @ Pleasant Hill Rd\"."
+        }
+      }
+    },
+    "error": {
+      "invalid_camera": "Couldn't find a camera ID in that text.",
+      "camera_not_found": "511GA didn't return an image for that camera.",
+      "cannot_connect": "Couldn't reach 511ga.org."
+    },
+    "abort": {
+      "already_configured": "That camera is already added."
+    }
+  }
+}
