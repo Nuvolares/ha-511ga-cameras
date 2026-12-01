@@ -10,7 +10,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import Ga511Client
-from .const import DOMAIN
 
 PLATFORMS = [Platform.CAMERA]
 
@@ -19,12 +18,12 @@ type Ga511ConfigEntry = ConfigEntry[Ga511Client]
 
 async def async_setup_entry(hass: HomeAssistant, entry: Ga511ConfigEntry) -> bool:
     """Set up one 511GA camera."""
-    if DOMAIN not in hass.data:
-        # One shared session with its own cookie jar for the 511ga.org anti-forgery cookie.
-        hass.data[DOMAIN] = Ga511Client(
-            async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar())
-        )
-    entry.runtime_data = hass.data[DOMAIN]
+    # Each entry gets its own session (with a cookie jar for the 511ga.org anti-forgery
+    # cookie). HA closes it automatically when this entry unloads, so it must never be
+    # shared with other entries — a shared one dies when the entry that created it is removed.
+    entry.runtime_data = Ga511Client(
+        async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar())
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

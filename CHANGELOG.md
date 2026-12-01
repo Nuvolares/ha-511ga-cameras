@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Fixed: after a camera was removed, re-added or other cameras stopped working with "Session is closed". Each camera now has its own connection.
+
 ## 0.2.0
 - Setup dialog text: example address shown via placeholders (fixes hassfest).
 - Added a brand icon and logo (light and dark) that Home Assistant shows on the integration and its devices.
