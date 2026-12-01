@@ -12,7 +12,7 @@ from homeassistant.const import CONF_NAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import Ga511Client, Ga511Error, parse_camera_id
-from .const import CONF_CAMERA, CONF_IMAGE_ID, DOMAIN
+from .const import BASE_URL, CONF_CAMERA, CONF_IMAGE_ID, DOMAIN
 
 STEP_USER_SCHEMA = vol.Schema(
     {
@@ -54,4 +54,8 @@ class Ga511ConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input),
             errors=errors,
+            description_placeholders={
+                "example_url": f"{BASE_URL}/map/Cctv/22980",
+                "example_id": "22980",
+            },
         )

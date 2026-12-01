@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.2.0
+- Setup dialog text: example address shown via placeholders (fixes hassfest).
 - Added a brand icon and logo (light and dark) that Home Assistant shows on the integration and its devices.
 - Expanded the README: features, dashboard example, troubleshooting.
 
