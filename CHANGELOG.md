@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- Fewer freezes: a failed token renewal now keeps using the current token, which is still valid, and retries after 5 seconds instead of interrupting the stream. A playlist or segment request that hits a network hiccup is retried once.
+
 ## 0.3.0
 - Live video now goes through a local relay inside Home Assistant. go2rtc and the stream component get a permanent local URL, and the relay renews the 511GA token every 60 seconds behind it. This fixes freezes when a token expired mid-stream and the "Camera has no stream source" error.
 

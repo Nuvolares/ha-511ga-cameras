@@ -30,7 +30,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 
 from .api import Ga511Client, Ga511Error
-from .const import DOMAIN, TOKEN_REFRESH_SECONDS
+from .const import DOMAIN, RENEW_RETRY_SECONDS, TOKEN_REFRESH_SECONDS, TOKEN_USABLE_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,35 +48,58 @@ class CameraRelay:
         self._lock = asyncio.Lock()
         self._chunklist_url: str | None = None
         self._renew_at = 0.0
+        self._expires_at = 0.0
         self._segments: OrderedDict[str, str] = OrderedDict()
 
     def _invalidate(self) -> None:
         self._chunklist_url = None
 
     async def _async_chunklist_url(self) -> str:
-        """Upstream media-playlist URL with a valid token, renewed every 60 s."""
+        """Upstream media-playlist URL with a valid token, renewed every 60 s.
+
+        A token lives 120 s, so a failed renewal is not fatal: keep serving the
+        current URL until it is close to expiring and retry the renewal shortly.
+        """
         async with self._lock:
-            if self._chunklist_url and time.monotonic() < self._renew_at:
+            now = time.monotonic()
+            if self._chunklist_url and now < self._renew_at:
                 return self._chunklist_url
-            master_url = await self._client.async_get_video_url(self._image_id)
-            if not master_url:
-                raise Ga511Error(f"no video URL for camera {self._image_id}")
-            body, _ = await self._client.async_fetch(master_url)
-            text = body.decode("utf-8", "replace")
-            if "#EXTINF" in text:
-                chunklist = master_url  # already a media playlist
-            else:
-                line = next(
-                    (ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith("#")),
-                    None,
-                )
-                if line is None:
-                    raise Ga511Error(f"empty master playlist for camera {self._image_id}")
-                chunklist = urljoin(master_url, line)
-            self._chunklist_url = chunklist
-            self._renew_at = time.monotonic() + TOKEN_REFRESH_SECONDS
-            _LOGGER.debug("Renewed stream token for 511GA camera %s", self._image_id)
-            return chunklist
+            try:
+                return await self._async_renew()
+            except (aiohttp.ClientError, TimeoutError, Ga511Error) as err:
+                if self._chunklist_url and now < self._expires_at:
+                    _LOGGER.debug(
+                        "Token renewal for 511GA camera %s failed (%s); reusing current token",
+                        self._image_id,
+                        err,
+                    )
+                    self._renew_at = now + RENEW_RETRY_SECONDS
+                    return self._chunklist_url
+                raise
+
+    async def _async_renew(self) -> str:
+        """Fetch a fresh tokenized master playlist and resolve its media playlist."""
+        master_url = await self._client.async_get_video_url(self._image_id)
+        if not master_url:
+            raise Ga511Error(f"no video URL for camera {self._image_id}")
+        body, _ = await self._client.async_fetch(master_url)
+        text = body.decode("utf-8", "replace")
+        if "#EXTINF" in text:
+            chunklist = master_url  # already a media playlist
+        else:
+            line = next(
+                (ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith("#")),
+                None,
+            )
+            if line is None:
+                raise Ga511Error(f"empty master playlist for camera {self._image_id}")
+            chunklist = urljoin(master_url, line)
+        now = time.monotonic()
+        self._chunklist_url = chunklist
+        self._renew_at = now + TOKEN_REFRESH_SECONDS
+        self._expires_at = now + TOKEN_USABLE_SECONDS
+        _LOGGER.debug("Renewed stream token for 511GA camera %s", self._image_id)
+        return chunklist
 
     async def async_playlist(self) -> str:
         """The current media playlist with segment URIs pointing at this relay."""
@@ -85,10 +108,12 @@ class CameraRelay:
             try:
                 body, _ = await self._client.async_fetch(url)
                 break
-            except aiohttp.ClientResponseError as err:
-                if attempt or err.status not in (401, 403, 404, 410):
+            except (aiohttp.ClientError, TimeoutError) as err:
+                if attempt:
                     raise
-                self._invalidate()  # token/session rejected: renew and retry once
+                if isinstance(err, aiohttp.ClientResponseError) and err.status in (401, 403, 404, 410):
+                    self._invalidate()  # token/session rejected: renew, then retry
+                # otherwise a transient network/server hiccup: just retry once
         out: list[str] = []
         for line in body.decode("utf-8", "replace").splitlines():
             stripped = line.strip()
@@ -112,12 +137,12 @@ class CameraRelay:
             raise KeyError(name)
         try:
             body, _ = await self._client.async_fetch(url)
-        except aiohttp.ClientResponseError as err:
-            if err.status not in (401, 403, 404, 410):
-                raise
-            # Token expired between playlist and segment: refresh the listing, retry once.
-            self._invalidate()
-            await self.async_playlist()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            if isinstance(err, aiohttp.ClientResponseError) and err.status in (401, 403, 404, 410):
+                # Token expired between playlist and segment: refresh the listing first.
+                self._invalidate()
+                await self.async_playlist()
+            # Retry once (also covers transient network/server hiccups).
             body, _ = await self._client.async_fetch(self._segments.get(name, url))
         return body
 
