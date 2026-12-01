@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- Smoother live video: the 90-second token refresh no longer restarts the running stream. The new link is kept ready for the next stream start.
+
 ## 0.2.1
 - Fixed: after a camera was removed, re-added or other cameras stopped working with "Session is closed". Each camera now has its own connection.
 

@@ -61,11 +61,18 @@ class Ga511Camera(Camera):
         )
 
     async def _async_refresh_stream(self, _now: datetime) -> None:
-        """Swap in a freshly tokenized URL before the current one expires."""
+        """Keep a freshly tokenized URL ready for the stream's next (re)start.
+
+        The token only gates *opening* a stream; forcing a restart with
+        `stream.update_source()` every 90 s made playback stutter. So just swap the
+        source in place: a running stream keeps playing, and whenever it restarts
+        (error, idle timeout, reopened) it picks up a still-valid URL.
+        """
         if self.stream is None:
             return
         if url := await self.stream_source():
-            self.stream.update_source(url)
+            self.stream.source = url
+            _LOGGER.debug("Refreshed stream URL for 511GA camera %s", self._image_id)
 
     async def stream_source(self) -> str | None:
         """Return a fresh tokenized HLS URL (tokens are only valid ~120 s)."""
