@@ -1,26 +1,51 @@
+<p align="center">
+  <img src="custom_components/ga511/brand/logo@2x.png" alt="511GA Traffic Cameras" width="375">
+</p>
+
 # 511GA Traffic Cameras for Home Assistant
 
-Adds Georgia DOT traffic cameras from [511ga.org](https://511ga.org) to Home Assistant as camera entities:
+Watch Georgia DOT traffic cameras from [511ga.org](https://511ga.org) right in Home Assistant. Each camera you add becomes a regular `camera.` entity with:
 
-- **Still image** from the same source the 511GA map uses.
-- **Live video** (HLS). 511GA stream links carry a token that expires after about 2 minutes, so the integration fetches a new link every 90 seconds and hands it to the running stream. You may see a short hitch when that happens.
+- **Live video (HLS).** 511GA stream links carry a token that expires after about 2 minutes. The integration fetches a fresh link every 90 seconds and hands it to the running stream, so playback keeps going.
+- **Still snapshots.** These come from the same image the 511GA map shows, so they also work for image-only cameras.
+- **As many cameras as you like.** Each one is its own device, which you can rename or remove on its own.
 
-No account or API key is needed.
+You don't need an account or an API key.
 
 ## Install
 
-1. In HACS, add this repository as a custom repository (category **Integration**) and install it. Or copy `custom_components/ga511` into your `config/custom_components`.
-2. Restart Home Assistant.
+**Manual:** copy `custom_components/ga511` into your Home Assistant `config/custom_components/` folder, then restart.
+
+**HACS:** add this repository as a custom repository (category **Integration**), install **511GA Traffic Cameras**, then restart. This only works once the repository is public.
 
 ## Add a camera
 
-1. On 511ga.org, open the camera on the map (or in **My Cameras**).
+1. On 511ga.org, open the camera on the map or in **My Cameras**.
 2. Right-click the camera picture and choose **Copy image address**. It looks like `https://511ga.org/map/Cctv/22980`.
-3. In Home Assistant, go to **Settings → Devices & services → Add integration → 511GA Traffic Cameras**. Paste the address (or just the number) and give the camera a name.
+3. In Home Assistant, open **Settings → Devices & services → Add integration → 511GA Traffic Cameras**.
+4. Paste the address (or just the number) and give the camera a name.
 
-Repeat for each camera. Each one becomes its own device with a `camera.` entity that you can use in a Picture Entity or Picture Glance card. Set the card's camera view to `live` for video.
+Repeat for each camera.
+
+## Show it on a dashboard
+
+```yaml
+type: picture-entity
+entity: camera.i_85_pleasant_hill_rd
+camera_view: live   # use "auto" for snapshots that open live video on tap
+```
+
+## Troubleshooting
+
+Turn on debug logging and look for `ga511` entries:
+
+```yaml
+logger:
+  logs:
+    custom_components.ga511: debug
+```
 
 ## Notes
 
-- This uses the same public endpoints as the 511ga.org map (`/Camera/GetVideoUrl` and `/map/Cctv/<id>`). It isn't an official API, so 511GA could change it.
-- Some cameras are image-only. For those, `stream_source` returns nothing and only the still image works.
+- This integration uses the same public endpoints as the 511ga.org map (`/Camera/GetVideoUrl` and `/map/Cctv/<id>`). It isn't an official API and could change without notice.
+- It isn't affiliated with or endorsed by Georgia DOT or 511GA. Camera images and video belong to their respective owners.

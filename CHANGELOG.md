@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.2.0
+- Added a brand icon and logo (light and dark) that Home Assistant shows on the integration and its devices.
+- Expanded the README: features, dashboard example, troubleshooting.
+
+## 0.1.0
+- First release: 511GA cameras as `camera` entities with snapshots and live HLS. Stream tokens are refreshed every 90 seconds. Cameras are added one per entry through the UI.
